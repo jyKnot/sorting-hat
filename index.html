@@ -3578,7 +3578,6 @@
       const thinkingMessages = [
         "The ancient cedars are whispering…",
         "A spell sweeps across the valley…",
-        "The peaks are sharing their secrets…",
       ];
 
       /* =========================================
@@ -4160,20 +4159,18 @@
         playSortingSound();
 
         let messageIndex = 0;
-        const messageDelay = 2400;
-
-        messageInterval = window.setInterval(function () {
-          const nextMessage =
-            thinkingMessages[messageIndex % thinkingMessages.length];
-          messageIndex += 1;
-          swapCeremonyMessage(nextMessage);
-        }, messageDelay);
-
         const effectiveSortingTime = prefersReducedMotion
           ? Math.min(state.settings.sortingTime, 1800)
           : state.settings.sortingTime;
+        const messageDelay = effectiveSortingTime / (thinkingMessages.length + 1);
 
-        revealTimer = window.setTimeout(revealTable, effectiveSortingTime);
+        messageInterval = window.setInterval(function () {
+          if (messageIndex >= thinkingMessages.length) return;
+          swapCeremonyMessage(thinkingMessages[messageIndex]);
+          messageIndex += 1;
+        }, messageDelay);
+
+        revealTimer = window.setTimeout(() => revealTable(messageDelay), effectiveSortingTime);
       }
 
       function stopSortingVisuals() {
@@ -4218,15 +4215,15 @@
         target.classList.add("is-animated");
       }
 
-      function starPassage(done) {
+      function starPassage(done, duration) {
         if (prefersReducedMotion) {
-          done();
+          window.setTimeout(done, duration);
           return;
         }
         const c = document.getElementById("burnCanvas"),
           ctx = c.getContext("2d");
         if (!ctx) {
-          done();
+          window.setTimeout(done, duration);
           return;
         }
         const w = innerWidth,
@@ -4237,7 +4234,6 @@
         ctx.scale(d, d);
         c.style.display = "block";
         const start = performance.now(),
-          duration = 2600,
           sparks = [];
         function frame(now) {
           const p = Math.min(1, (now - start) / duration);
@@ -4287,7 +4283,7 @@
         requestAnimationFrame(frame);
       }
 
-      function revealTable() {
+      function revealTable(messageDelay) {
         const assignment = takeNextAssignment();
 
         stopSortingVisuals();
@@ -4303,7 +4299,7 @@
         starPassage(function () {
           isSorting = false;
           showResult(assignment, false);
-        });
+        }, messageDelay);
       }
 
       function animateCrestSymbol(id) {
