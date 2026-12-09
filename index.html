@@ -3281,6 +3281,25 @@
 #pairNotice{font-size:15px;color:#674b2b;max-width:85vw;}#pairNotice:empty{display:none;}
 .app.ceremony .guest-choice{display:none!important;}
 .reserved-seats{color:#674b2b;font-family:"EB Garamond",Georgia,serif;font-size:clamp(16px,2.2dvh,23px);letter-spacing:.04em;}
+
+      /* Stable, non-animated text surface for iPad/WebKit repaint reliability. */
+      .app.ceremony #message {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        filter: none !important;
+        transform: none !important;
+        text-shadow: none !important;
+        will-change: auto !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.5em;
+      }
+      .app.ceremony #message > span {
+        display: block;
+        width: 100%;
+      }
 </style>
   </head>
 
@@ -3606,7 +3625,6 @@
       let isSorting = false;
       let isShowingResult = false;
       let messageInterval = null;
-      let messageFadeTimer = null;
       let revealTimer = null;
       let longPressTimer = null;
       let audioContext = null;
@@ -4103,12 +4121,6 @@
     ========================================= */
 
       function clearCeremonyTimers() {
-        if (messageFadeTimer !== null) {
-          window.clearTimeout(messageFadeTimer);
-          messageFadeTimer = null;
-        }
-        elements.message.style.visibility = "";
-        elements.message.classList.remove("message-fading");
         if (messageInterval !== null) {
           window.clearInterval(messageInterval);
           messageInterval = null;
@@ -4120,17 +4132,11 @@
         }
       }
 
-      // Replace text only while hidden, then allow a separate paint before fading in.
+      // A fresh text node on each step avoids reusing a fading text layer.
       function swapCeremonyMessage(text) {
-        const message = elements.message;
-        message.style.visibility = "hidden";
-        message.textContent = text;
-        void message.offsetWidth;
-        messageFadeTimer = window.setTimeout(function () {
-          message.style.visibility = "";
-          message.classList.remove("message-fading");
-          messageFadeTimer = null;
-        }, 80);
+        const line = document.createElement("span");
+        line.textContent = text;
+        elements.message.replaceChildren(line);
       }
 
       function beginSorting(size = 1) {
@@ -4148,18 +4154,8 @@
         elements.hat.classList.add("sorting");
         elements.hatStage.classList.add("sorting");
         elements.tapInstruction.classList.add("is-hidden");
-        elements.message.classList.add("message-fading");
+        swapCeremonyMessage("A little magic is stirring in Whistler…");
         elements.app.classList.add("ceremony");
-        elements.message.textContent =
-          "A little magic is stirring in Whistler…";
-        if (prefersReducedMotion)
-          elements.message.classList.remove("message-fading");
-        else {
-          void elements.message.offsetWidth;
-          requestAnimationFrame(function () {
-            elements.message.classList.remove("message-fading");
-          });
-        }
 
         playSortingSound();
 
@@ -4170,14 +4166,7 @@
           const nextMessage =
             thinkingMessages[messageIndex % thinkingMessages.length];
           messageIndex += 1;
-          if (prefersReducedMotion) {
-            elements.message.textContent = nextMessage;
-            return;
-          }
-          elements.message.classList.add("message-fading");
-          messageFadeTimer = window.setTimeout(function () {
-            swapCeremonyMessage(nextMessage);
-          }, 1050);
+          swapCeremonyMessage(nextMessage);
         }, messageDelay);
 
         const effectiveSortingTime = prefersReducedMotion
@@ -4309,14 +4298,7 @@
           return;
         }
 
-        if (prefersReducedMotion) {
-          elements.message.textContent = "The mountains have spoken…";
-        } else {
-          elements.message.classList.add("message-fading");
-          messageFadeTimer = window.setTimeout(function () {
-            swapCeremonyMessage("The mountains have spoken…");
-          }, 1050);
-        }
+        swapCeremonyMessage("The mountains have spoken…");
         isSorting = true;
         starPassage(function () {
           isSorting = false;
