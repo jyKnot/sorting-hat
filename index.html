@@ -4107,6 +4107,7 @@
           window.clearTimeout(messageFadeTimer);
           messageFadeTimer = null;
         }
+        elements.message.style.visibility = "";
         elements.message.classList.remove("message-fading");
         if (messageInterval !== null) {
           window.clearInterval(messageInterval);
@@ -4117,6 +4118,19 @@
           window.clearTimeout(revealTimer);
           revealTimer = null;
         }
+      }
+
+      // Replace text only while hidden, then allow a separate paint before fading in.
+      function swapCeremonyMessage(text) {
+        const message = elements.message;
+        message.style.visibility = "hidden";
+        message.textContent = text;
+        void message.offsetWidth;
+        messageFadeTimer = window.setTimeout(function () {
+          message.style.visibility = "";
+          message.classList.remove("message-fading");
+          messageFadeTimer = null;
+        }, 80);
       }
 
       function beginSorting(size = 1) {
@@ -4162,10 +4176,8 @@
           }
           elements.message.classList.add("message-fading");
           messageFadeTimer = window.setTimeout(function () {
-            elements.message.textContent = nextMessage;
-            elements.message.classList.remove("message-fading");
-            messageFadeTimer = null;
-          }, 1000);
+            swapCeremonyMessage(nextMessage);
+          }, 1050);
         }, messageDelay);
 
         const effectiveSortingTime = prefersReducedMotion
@@ -4302,10 +4314,8 @@
         } else {
           elements.message.classList.add("message-fading");
           messageFadeTimer = window.setTimeout(function () {
-            elements.message.textContent = "The mountains have spoken…";
-            elements.message.classList.remove("message-fading");
-            messageFadeTimer = null;
-          }, 1000);
+            swapCeremonyMessage("The mountains have spoken…");
+          }, 1050);
         }
         isSorting = true;
         starPassage(function () {
@@ -4442,6 +4452,7 @@
           return;
         }
 
+        clearCeremonyTimers();
         elements.result.classList.remove("show");
         elements.result.setAttribute("aria-hidden", "true");
         elements.app.classList.remove("is-obscured");
